@@ -6,71 +6,21 @@
 
 ## Структура проекта
 
-- **listeners.ts**: файл, содержащий функции для установки слушателей событий Telegram.
-- **env.ts**: файл, содержащий переменные окружения.
-- **logger.ts**: файл, содержащий утилиты для логирования.
-- **setHints.ts**: файл, содержащий функцию для установки подсказок.
-- **database.ts**: файл, содержащий настройки и модели базы данных.
+- **bot**: Модуль для взаимодействия с телеграммом
+- **database**: Модуль для взаимодействия с базой данных
+- **logger**: Модуль для журналирования программы в телеграмм администраторам
+- **types**: Типы, используемые в остальном коде
+- **utils**: Вспомогательные функции для основных модулей
+- **env.ts*: Инициализация переменных окружения
+- **index.ts**: Главный файл программы, импортирует все остальные модули
 
 ## Основной файл
 
-### Импортируемые модули
-
-```javascript
-import { setListeners } from "./listeners";
-import { Telegram } from "puregram";
-import env from "../env";
-import LoggerManager, { logToTg } from "@/logger";
-import { setHints } from "@/utils/setHints";
-import db from "@/database";
-import { Sequelize } from "sequelize";
-```
-
-### Функция `regUsers`
-
-Функция `regUsers` регистрирует новых пользователей или обновляет данные существующих.
-
-```javascript
-const regUsers = (telegram: Telegram) => {
-  telegram.updates.use(async (context, next) => {
-    if (context.is("message") || context.is("callback_query")) {
-      if (context.from?.id) {
-        const [user, isNew] = await db.user.upsert({
-          id: context.from.id,
-          lastActivity: Sequelize.literal("CURRENT_TIMESTAMP"),
-        });
-        console.log(isNew);
-        if (isNew) {
-          logToTg(`New user ${context.from.username || context.from.id}`);
-        }
-        console.log(user?.dataValues);
-      }
-      next();
-    }
-  });
-};
-```
-
-### Функция `setMessageParseMode`
-
-Функция `setMessageParseMode` устанавливает режим парсинга сообщений в HTML для всех сообщений, отправляемых ботом.
-
-```javascript
-const setMessageParseMode = (telegram: Telegram) => {
-  telegram.onBeforeRequest((context) => {
-    if (context.path === "sendMessage") {
-      context.params.parse_mode = "html";
-    }
-    return context;
-  });
-};
-```
-
-### Основная асинхронная функция
+### Инициализация бота
 
 Эта функция выполняет настройку и запуск бота Telegram.
 
-```javascript
+```typescript
 export default async () => {
   const telegram: Telegram = Telegram.fromToken(env.bot.token);
   const progress = LoggerManager.createProgressBar("launch", 4);
@@ -100,17 +50,6 @@ export default async () => {
 
 ## Описание функций
 
-### `regUsers(telegram: Telegram)`
-
-- Регистрирует новых пользователей или обновляет данные существующих пользователей.
-- Логирует новых пользователей в канал Telegram.
-
-### `setMessageParseMode(telegram: Telegram)`
-
-- Устанавливает режим парсинга сообщений в HTML для всех отправляемых сообщений.
-
-### Основная функция
-
 - Создает экземпляр Telegram бота.
 - Останавливает текущую поллинг-сессию.
 - Удаляет все ожидающие обновления.
@@ -123,21 +62,37 @@ export default async () => {
 1. Установите все зависимости:
 
 ```bash
-npm install
+git clone https://github.com/eoricus/mireamatchbot.git
 ```
 
 2. Создайте файл `.env` и добавьте туда ваш токен бота:
 
 ```env
-BOT_TOKEN=your-telegram-bot-token
-```
+{
+  "bot": {
+    "token": "1234567890:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "messageMode": "edit",
+    "hints": [
+      {
+        "command": "/start",
+        "description": "Начать"
+      }
+    ]
+  },
+  "logger": {
+    "token": "1234567890:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "adminId": "1234567890"
+  }
+}```
 
 3. Запустите проект:
 
 ```bash
-npm start
+yarn start
 ```
 
-## Заключение
+Или
 
-Этот проект предоставляет основную структуру для создания бота Telegram с использованием `puregram`. Настройте свои слушатели и дополнительные функции в файлах `listeners.ts`, `setHints.ts` и других, чтобы добавить необходимую функциональность вашему боту.
+```bash
+npm start
+```
